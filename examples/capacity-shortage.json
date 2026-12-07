@@ -1,0 +1,17 @@
+{
+  "problem": {
+    "supply": [
+      4,
+      -4
+    ],
+    "arcs": [
+      {
+        "from": 0,
+        "to": 1,
+        "lower": 0,
+        "upper": 2,
+        "cost": 1
+      }
+    ]
+  }
+}
