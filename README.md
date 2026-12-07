@@ -21,7 +21,7 @@ capacity 2. Run the corresponding JSON files in examples/.
 ## Use the library
 
 ```sh
-moon add btlqql/moon_flowcert@0.1.0
+moon add btlqql/moon_flowcert@0.1.1
 ```
 
 Import `btlqql/moon_flowcert` as `@flow`.
@@ -82,7 +82,7 @@ moongraph provides general graph and flow algorithms. AtCoder's MoonBit
 port includes nonnegative-original-cost flow. MoonFlowCert concentrates on
 an exact integer model and separately callable proof checkers for both
 outcomes. [moongraph](https://mooncakes.io/docs/moonbitstack/moongraph@0.3.0) ·
-[ACL port](https://mooncakes.io/docs/manabeai/ac-library-mbt@0.1.0)
+[ACL port](https://mooncakes.io/docs/manabeai/ac-library-mbt@0.1.1)
 
 [Specification](SPEC.md) · [Sources](THIRD_PARTY.md) ·
 [Submission summary](docs/proposal.md) · [Full proposal](docs/proposal-full.md)

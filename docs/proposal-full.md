@@ -1,8 +1,8 @@
 # MoonFlowCert 完整项目申报书
 
-项目版本为 0.1.0，参赛账号 btlqql，主要实现语言 MoonBit，
+项目版本为 0.1.1，参赛账号 btlqql，主要实现语言 MoonBit，
 源码采用 MIT 许可证。
-[GitHub 仓库](https://github.com/btlqql/moon-flowcert) · [MoonCakes 包](https://mooncakes.io/docs/btlqql/moon_flowcert@0.1.0)
+[GitHub 仓库](https://github.com/btlqql/moon-flowcert) · [MoonCakes 包](https://mooncakes.io/docs/btlqql/moon_flowcert@0.1.1)
 
 ## 使用对象与需求
 
@@ -27,7 +27,7 @@ DIMACS p min 文本的字符串。响应给出 certificate 和 verified。
 将原响应的 certificate 填入新请求后，可通过同一工具独立复核。
 大整数以十进制字符串输出。正常完成但模型不可行时返回经过验证的割证书。
 无效输入、运行预算耗尽和证书不成立有各自的响应和退出状态。
-[普通使用入口](https://github.com/btlqql/moon-flowcert/blob/v0.1.0/README.md)
+[普通使用入口](https://github.com/btlqql/moon-flowcert/blob/v0.1.1/README.md)
 
 ## 求解方法与完整性
 
@@ -45,7 +45,7 @@ DIMACS p min 文本的字符串。响应给出 certificate 和 verified。
 1,000,000、费用绝对值至多 1,000,000、节点供给绝对值至多
 1,000,000,000。这些限制使聚合成本与平衡计算保持在 Int64 可表示范围内。
 默认允许 10,000 次负环消除。预算不足时返回 ResourceLimit。
-[模型契约](https://github.com/btlqql/moon-flowcert/blob/v0.1.0/SPEC.md)
+[模型契约](https://github.com/btlqql/moon-flowcert/blob/v0.1.1/SPEC.md)
 
 ## 两类独立证书
 
@@ -71,14 +71,14 @@ c+p[from]−p[to]≥0，在反向残量边上验证对应负费用条件。
 
 公开运输实例的数值来自 Google Developers，作者场景包含最低配额、
 有限容量的负费用循环和容量短缺。
-[Google 算例](https://developers.google.com/optimization/flow/mincostflow) · [项目样例](https://github.com/btlqql/moon-flowcert/tree/v0.1.0/examples)
+[Google 算例](https://developers.google.com/optimization/flow/mincostflow) · [项目样例](https://github.com/btlqql/moon-flowcert/tree/v0.1.1/examples)
 
 ## 复现与验证
 
 ```sh
 git clone https://github.com/btlqql/moon-flowcert.git
 cd moon-flowcert
-git checkout v0.1.0
+git checkout v0.1.1
 moon test --target js --deny-warn
 moon run cmd/main --target js -- examples/transport-google.json
 python -m pip install networkx==3.5
@@ -95,7 +95,7 @@ Python 检查器还逐项验证流量、约化费用和割不等式。
 每份证书通过文件 CLI 再次复核，已求得的最优成本被篡改后必须遭到拒绝。
 6 项 MoonBit 回归测试覆盖下界、负自环、输入不变性、证书伪造、
 Int64 边界、DIMACS 和预算耗尽。
-[验证脚本](https://github.com/btlqql/moon-flowcert/blob/v0.1.0/scripts/verify.py) · [结果附件](https://github.com/btlqql/moon-flowcert/releases/download/v0.1.0/verification.json)
+[验证脚本](https://github.com/btlqql/moon-flowcert/blob/v0.1.1/scripts/verify.py) · [结果附件](https://github.com/btlqql/moon-flowcert/releases/download/v0.1.1/verification.json)
 
 ## 生态定位、来源与交付
 
@@ -103,10 +103,10 @@ moongraph 提供通用图算法和网络流，ACL 移植包公开非负原始费
 最小费用流。MoonFlowCert 聚焦可转交复核的精确整数证书，
 为供需、下界、负费用组合提供完整求解和检查入口。
 本次生态检索用于识别相邻职责，最终项目评审由组委会进行。
-[moongraph](https://mooncakes.io/docs/moonbitstack/moongraph@0.3.0) · [ACL](https://mooncakes.io/docs/manabeai/ac-library-mbt@0.1.0)
+[moongraph](https://mooncakes.io/docs/moonbitstack/moongraph@0.3.0) · [ACL](https://mooncakes.io/docs/manabeai/ac-library-mbt@0.1.1)
 
 交付包含公共库、JSON 文件工具、DIMACS 输入、四份案例、
 独立参考验证、四后端 CI 配置、简版和完整 Markdown 材料。
 代码、外部算法和测试来源在 THIRD_PARTY.md 中说明，开发使用 AI 辅助。
 业务成本、供需与上下界由使用者提供，求解结论针对所输入的确定性模型。
-[来源说明](https://github.com/btlqql/moon-flowcert/blob/v0.1.0/THIRD_PARTY.md)
+[来源说明](https://github.com/btlqql/moon-flowcert/blob/v0.1.1/THIRD_PARTY.md)

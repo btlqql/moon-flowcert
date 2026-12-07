@@ -153,11 +153,21 @@ def main():
         ]:
             status, report = invoke(folder, invalid)
             assert status == 2 and report["error"] == "invalid_model"
+        invalid_file = folder / "invalid-utf8.json"
+        invalid_file.write_bytes(b"\xff")
+        for path in [folder / "missing.json", folder, invalid_file]:
+            result = subprocess.run(
+                ["node", str(BUILD / "js/debug/build/cmd/main/main.js"), str(path)],
+                cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+            )
+            assert result.returncode == 2
+            assert json.loads(result.stdout)["error"] == "invalid_model"
     report = {
         "status": "passed", "oracle": f"NetworkX {nx.__version__} network_simplex",
         "seed": 20261207, "models": 180, "exhaustively_enumerated": 80,
         "optimal": optimal, "infeasible": infeasible, "examples": examples,
         "detached_certificate_and_forgery_checks": True,
+        "missing_directory_and_invalid_utf8_are_structured_errors": True,
     }
     text = json.dumps(report, indent=2)
     (BUILD / "verification.json").write_text(text + "\n", encoding="utf-8")

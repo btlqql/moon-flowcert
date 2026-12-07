@@ -1,6 +1,6 @@
 # MoonFlowCert 项目申报书
 
-参赛账号为 btlqql，申报版本 0.1.0，主体语言 MoonBit，MIT 开源。
+参赛账号为 btlqql，申报版本 0.1.1，主体语言 MoonBit，MIT 开源。
 
 配额分配、运输计划和容量规划都需要在边的上下界约束下满足供需，
 并判断总成本是否最小。MoonFlowCert 提供精确整数求解及独立证书校验。
@@ -33,4 +33,4 @@ python scripts/verify.py
 本项目的交付重点为精确整数上下界模型和两类可独立核验的证书。
 算法、外部参考和公开算例的来源保留在 THIRD_PARTY.md。
 
-[GitHub](https://github.com/btlqql/moon-flowcert) · [MoonCakes](https://mooncakes.io/docs/btlqql/moon_flowcert@0.1.0) · [完整申报书](proposal-full.md) · [验证报告](https://github.com/btlqql/moon-flowcert/releases/download/v0.1.0/verification.json)
+[GitHub](https://github.com/btlqql/moon-flowcert) · [MoonCakes](https://mooncakes.io/docs/btlqql/moon_flowcert@0.1.1) · [完整申报书](proposal-full.md) · [验证报告](https://github.com/btlqql/moon-flowcert/releases/download/v0.1.1/verification.json)
