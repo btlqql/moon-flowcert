@@ -2,7 +2,7 @@
 pub(all) suberror FlowError {
   InvalidModel(String)
   ResourceLimit(String)
-} derive(Debug)
+}
 
 ///|
 pub(all) struct Arc {
@@ -11,13 +11,13 @@ pub(all) struct Arc {
   lower : Int64
   upper : Int64
   cost : Int64
-} derive(Eq, Debug)
+}
 
 ///|
 pub(all) struct Problem {
   supply : Array[Int64]
   arcs : Array[Arc]
-} derive(Debug)
+}
 
 ///|
 pub(all) struct Solution {
@@ -25,20 +25,20 @@ pub(all) struct Solution {
   potentials : Array[Int64]
   cost : Int64
   cancelled_cycles : Int
-} derive(Debug)
+}
 
 ///|
 pub(all) struct Cut {
   nodes : Array[Int]
   required : Int64
   maximum : Int64
-} derive(Debug)
+}
 
 ///|
 pub(all) enum Outcome {
   Optimal(Solution)
   Infeasible(Cut)
-} derive(Debug)
+}
 
 ///|
 pub fn Problem::validate(self : Problem) -> Unit raise FlowError {

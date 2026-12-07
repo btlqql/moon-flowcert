@@ -11,8 +11,7 @@ pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise Flow
   }
   let n = problem.supply.length()
   let edge_count = problem.arcs.length() * 2
-  let mut cycles = 0
-  while true {
+  for cycles in 0..=max_cycles {
     let distance = Array::make(n, 0L)
     let parent = Array::make(n, -1)
     let mut updated = -1
@@ -64,6 +63,7 @@ pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise Flow
     for index in cycle {
       augment(arcs, index, amount)
     }
-    cycles += 1
+
   }
+  raise ResourceLimit("cycle budget exhausted")
 }
