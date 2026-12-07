@@ -106,7 +106,11 @@ pub fn outcome_from_json(value : Json) -> Outcome raise FlowError {
 
 ///|
 pub fn execute(request : Json) -> Json raise FlowError {
-  let problem = problem_from_json(field(request, "problem"))
+  let input = field(request, "problem")
+  let problem = match input {
+    String(source) => parse_dimacs(source)
+    _ => problem_from_json(input)
+  }
   let outcome = if request is Object(fields) && fields.get("certificate") is Some(value) {
     outcome_from_json(value)
   } else {
