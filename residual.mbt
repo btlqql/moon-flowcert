@@ -1,19 +1,25 @@
 ///|
 priv struct ResidualArc {
-  from : Int
-  to : Int
+  from : Int32
+  to : Int32
   mut remaining : Int64
   cost : Int64
 }
 
 ///|
-fn add_arc(arcs : Array[ResidualArc], from : Int, to : Int, capacity : Int64, cost : Int64) -> Unit {
-  arcs.push({ from, to, remaining: capacity, cost })
-  arcs.push({ from: to, to: from, remaining: 0L, cost: -cost })
+fn add_arc(
+  arcs : Array[ResidualArc],
+  from : Int32,
+  to : Int32,
+  capacity : Int64,
+  cost : Int64,
+) -> Unit {
+  arcs.push({ from, to, remaining: capacity, cost, })
+  arcs.push({ from: to, to: from, remaining: 0L, cost: -cost, })
 }
 
 ///|
-fn augment(arcs : Array[ResidualArc], index : Int, amount : Int64) -> Unit {
+fn augment(arcs : Array[ResidualArc], index : Int32, amount : Int64) -> Unit {
   arcs[index].remaining -= amount
   arcs[index ^ 1].remaining += amount
 }

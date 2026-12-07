@@ -10,7 +10,7 @@ extern "js" fn read(path : String) -> String =
   #| }
 
 ///|
-extern "js" fn exit_code(code : Int) -> Unit =
+extern "js" fn exit_code(code : Int32) -> Unit =
   #| code => { process.exitCode = code; }
 
 ///|
@@ -18,7 +18,9 @@ fn main {
   try {
     let args = @env.args()
     if args.length() != 3 {
-      raise @flow.InvalidModel("Usage: moon run cmd/main --target js -- REQUEST.json")
+      raise @flow.InvalidModel(
+        "Usage: moon run cmd/main --target js -- REQUEST.json",
+      )
     }
     let report = @flow.execute(@json.parse(read(args[2])))
     println(report.stringify())
@@ -32,10 +34,12 @@ fn main {
         @flow.ResourceLimit(text) => ("resource_limit", text)
         _ => ("input_error", error.to_string())
       }
-      println(Json::object({
-        "error": Json::string(kind),
-        "message": Json::string(message),
-      }).stringify())
+      println(
+        Json::object({
+          "error": Json::string(kind),
+          "message": Json::string(message),
+        }).stringify(),
+      )
       exit_code(2)
     }
   }

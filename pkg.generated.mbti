@@ -1,0 +1,62 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "btlqql/moon_flowcert"
+
+// Values
+pub fn execute(Json) -> Json raise FlowError
+
+pub fn outcome_from_json(Json) -> Outcome raise FlowError
+
+pub fn outcome_to_json(Outcome) -> Json
+
+pub fn parse_dimacs(String) -> Problem raise FlowError
+
+pub fn problem_from_json(Json) -> Problem raise FlowError
+
+pub fn solve(Problem, max_cycles? : Int) -> Outcome raise FlowError
+
+pub fn verify_infeasible(Problem, Cut) -> Bool raise FlowError
+
+pub fn verify_optimal(Problem, Solution) -> Bool raise FlowError
+
+// Errors
+pub(all) suberror FlowError {
+  InvalidModel(String)
+  ResourceLimit(String)
+}
+
+// Types and methods
+pub(all) struct Arc {
+  from : Int
+  to : Int
+  lower : Int64
+  upper : Int64
+  cost : Int64
+}
+
+pub(all) struct Cut {
+  nodes : Array[Int]
+  required : Int64
+  maximum : Int64
+}
+
+pub(all) enum Outcome {
+  Optimal(Solution)
+  Infeasible(Cut)
+}
+
+pub(all) struct Problem {
+  supply : Array[Int64]
+  arcs : Array[Arc]
+}
+pub fn Problem::validate(Self) -> Unit raise FlowError
+
+pub(all) struct Solution {
+  flow : Array[Int64]
+  potentials : Array[Int64]
+  cost : Int64
+  cancelled_cycles : Int
+}
+
+// Type aliases
+
+// Traits

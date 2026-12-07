@@ -6,8 +6,8 @@ pub(all) suberror FlowError {
 
 ///|
 pub(all) struct Arc {
-  from : Int
-  to : Int
+  from : Int32
+  to : Int32
   lower : Int64
   upper : Int64
   cost : Int64
@@ -24,12 +24,12 @@ pub(all) struct Solution {
   flow : Array[Int64]
   potentials : Array[Int64]
   cost : Int64
-  cancelled_cycles : Int
+  cancelled_cycles : Int32
 }
 
 ///|
 pub(all) struct Cut {
-  nodes : Array[Int]
+  nodes : Array[Int32]
   required : Int64
   maximum : Int64
 }
@@ -59,8 +59,10 @@ pub fn Problem::validate(self : Problem) -> Unit raise FlowError {
     raise InvalidModel("node supplies must sum to zero")
   }
   for arc in self.arcs {
-    if arc.from < 0 || arc.to < 0 ||
-      arc.from >= self.supply.length() || arc.to >= self.supply.length() {
+    if arc.from < 0 ||
+      arc.to < 0 ||
+      arc.from >= self.supply.length() ||
+      arc.to >= self.supply.length() {
       raise InvalidModel("arc endpoint outside nodes")
     }
     if arc.lower < 0L || arc.lower > arc.upper || arc.upper > 1000000L {

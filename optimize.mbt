@@ -1,6 +1,9 @@
 ///|
 /// Minimize all finite-capacity cycles, including disconnected negative cycles.
-pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise FlowError {
+pub fn solve(
+  problem : Problem,
+  max_cycles~ : Int32 = 10000,
+) -> Outcome raise FlowError {
   problem.validate()
   if max_cycles < 0 || max_cycles > 100000 {
     raise InvalidModel("cycle budget requires 0..100000")
@@ -11,7 +14,7 @@ pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise Flow
   }
   let n = problem.supply.length()
   let edge_count = problem.arcs.length() * 2
-  for cycles in 0..=max_cycles {
+  for cycles in 0..<=max_cycles {
     let distance = Array::make(n, 0L)
     let parent = Array::make(n, -1)
     let mut updated = -1
@@ -19,7 +22,8 @@ pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise Flow
       updated = -1
       for index in 0..<edge_count {
         let arc = arcs[index]
-        if arc.remaining > 0L && distance[arc.to] > distance[arc.from] + arc.cost {
+        if arc.remaining > 0L &&
+          distance[arc.to] > distance[arc.from] + arc.cost {
           distance[arc.to] = distance[arc.from] + arc.cost
           parent[arc.to] = index
           updated = arc.to
@@ -37,7 +41,12 @@ pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise Flow
       for index, arc in problem.arcs {
         cost += arc.cost * flow[index]
       }
-      return Optimal({ flow, potentials: distance, cost, cancelled_cycles: cycles })
+      return Optimal({
+        flow,
+        potentials: distance,
+        cost,
+        cancelled_cycles: cycles,
+      })
     }
     if cycles == max_cycles {
       raise ResourceLimit("negative-cycle cancellation budget exhausted")
@@ -47,7 +56,7 @@ pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise Flow
       node = arcs[parent[node]].from
     }
     let start = node
-    let cycle : Array[Int] = []
+    let cycle : Array[Int32] = []
     let mut amount = 1000000L
     while true {
       let index = parent[node]
@@ -63,7 +72,6 @@ pub fn solve(problem : Problem, max_cycles? : Int = 10000) -> Outcome raise Flow
     for index in cycle {
       augment(arcs, index, amount)
     }
-
   }
   raise ResourceLimit("cycle budget exhausted")
 }

@@ -1,6 +1,9 @@
 ///|
 /// Validate a primal/dual witness directly, without running the optimizer.
-pub fn verify_optimal(problem : Problem, solution : Solution) -> Bool raise FlowError {
+pub fn verify_optimal(
+  problem : Problem,
+  solution : Solution,
+) -> Bool raise FlowError {
   problem.validate()
   if solution.flow.length() != problem.arcs.length() ||
     solution.potentials.length() != problem.supply.length() {
@@ -21,7 +24,9 @@ pub fn verify_optimal(problem : Problem, solution : Solution) -> Bool raise Flow
     balance[arc.from] += flow
     balance[arc.to] -= flow
     cost += flow * arc.cost
-    let reduced = arc.cost + solution.potentials[arc.from] - solution.potentials[arc.to]
+    let reduced = arc.cost +
+      solution.potentials[arc.from] -
+      solution.potentials[arc.to]
     if (flow < arc.upper && reduced < 0L) || (flow > arc.lower && reduced > 0L) {
       return false
     }

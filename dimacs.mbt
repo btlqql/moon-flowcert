@@ -1,6 +1,8 @@
 ///|
 fn decimal(text : String) -> Int64 raise FlowError {
-  @string.parse_int64(text) catch { _ => raise InvalidModel("invalid DIMACS integer") }
+  @string.parse_int64(text) catch {
+    _ => raise InvalidModel("invalid DIMACS integer")
+  }
 }
 
 ///|
@@ -13,9 +15,13 @@ pub fn parse_dimacs(source : String) -> Problem raise FlowError {
   let arcs : Array[Arc] = []
   let mut expected = -1
   for line in source.split("\n") {
-    let words : Array[String] = line.to_owned().replace(old="\t", new=" ")
-      .split(" ").map(fn(word) { word.trim().to_owned() })
-      .filter(fn(word) { !word.is_empty() }).collect()
+    let words : Array[String] = line
+      .to_owned()
+      .replace(old="\t", new=" ")
+      .split(" ")
+      .map(fn(word) { word.trim().to_owned() })
+      .filter(fn(word) { !word.is_empty() })
+      .collect()
     if words.is_empty() || words[0] == "c" {
       continue
     }
@@ -38,7 +44,9 @@ pub fn parse_dimacs(source : String) -> Problem raise FlowError {
           raise InvalidModel("node descriptors must follow p and precede arcs")
         }
         let node = decimal(words[1])
-        if node < 1L || node > supply.length().to_int64() || seen[node.to_int() - 1] {
+        if node < 1L ||
+          node > supply.length().to_int64() ||
+          seen[node.to_int() - 1] {
           raise InvalidModel("invalid or duplicate DIMACS node")
         }
         seen[node.to_int() - 1] = true
@@ -50,8 +58,10 @@ pub fn parse_dimacs(source : String) -> Problem raise FlowError {
         }
         let from = decimal(words[1])
         let to = decimal(words[2])
-        if from < 1L || from > supply.length().to_int64() ||
-          to < 1L || to > supply.length().to_int64() {
+        if from < 1L ||
+          from > supply.length().to_int64() ||
+          to < 1L ||
+          to > supply.length().to_int64() {
           raise InvalidModel("invalid DIMACS endpoint")
         }
         arcs.push({
@@ -68,7 +78,7 @@ pub fn parse_dimacs(source : String) -> Problem raise FlowError {
   if expected != arcs.length() {
     raise InvalidModel("DIMACS arc count does not match p line")
   }
-  let problem = Problem::{ supply, arcs }
+  let problem = Problem::{ supply, arcs, }
   problem.validate()
   problem
 }

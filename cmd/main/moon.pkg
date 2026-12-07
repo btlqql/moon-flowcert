@@ -1,7 +1,9 @@
 supported_targets = "js"
+
 import {
   "btlqql/moon_flowcert" @flow,
   "moonbitlang/core/env",
   "moonbitlang/core/json",
 }
+
 pkgtype(kind: "executable")

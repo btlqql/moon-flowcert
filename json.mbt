@@ -1,7 +1,9 @@
 ///|
 fn field(value : Json, name : String) -> Json raise FlowError {
   guard value is Object(fields) else { raise InvalidModel("expected object") }
-  guard fields.get(name) is Some(item) else { raise InvalidModel("missing " + name) }
+  guard fields.get(name) is Some(item) else {
+    raise InvalidModel("missing " + name)
+  }
   item
 }
 
@@ -15,7 +17,9 @@ fn array(value : Json) -> Array[Json] raise FlowError {
 fn integer(value : Json) -> Int64 raise FlowError {
   match value {
     String(text) =>
-      @string.parse_int64(text) catch { _ => raise InvalidModel("invalid integer string") }
+      @string.parse_int64(text) catch {
+        _ => raise InvalidModel("invalid integer string")
+      }
     Number(number, ..) => {
       if !(number >= -9007199254740991.0 && number <= 9007199254740991.0) ||
         number.to_int64().to_double() != number {
@@ -33,7 +37,7 @@ fn integer_array(value : Json) -> Array[Int64] raise FlowError {
 }
 
 ///|
-fn small_integer(value : Json) -> Int raise FlowError {
+fn small_integer(value : Json) -> Int32 raise FlowError {
   let number = integer(value)
   if number < -1000000000L || number > 1000000000L {
     raise InvalidModel("index or count outside signed one billion")
@@ -53,7 +57,7 @@ pub fn problem_from_json(value : Json) -> Problem raise FlowError {
       cost: integer(field(arc, "cost")),
     }
   })
-  let problem = Problem::{ supply, arcs }
+  let problem = Problem::{ supply, arcs, }
   problem.validate()
   problem
 }
@@ -96,7 +100,9 @@ pub fn outcome_from_json(value : Json) -> Outcome raise FlowError {
       })
     String("infeasible") =>
       Infeasible({
-        nodes: array(field(value, "nodes")).map(fn(value) raise FlowError { small_integer(value) }),
+        nodes: array(field(value, "nodes")).map(fn(value) raise FlowError {
+          small_integer(value)
+        }),
         required: integer(field(value, "required")),
         maximum: integer(field(value, "maximum")),
       })
@@ -111,10 +117,12 @@ pub fn execute(request : Json) -> Json raise FlowError {
     String(source) => parse_dimacs(source)
     _ => problem_from_json(input)
   }
-  let outcome = if request is Object(fields) && fields.get("certificate") is Some(value) {
+  let outcome = if request is Object(fields) &&
+    fields.get("certificate") is Some(value) {
     outcome_from_json(value)
   } else {
-    let max_cycles = if request is Object(fields) && fields.get("max_cycles") is Some(value) {
+    let max_cycles = if request is Object(fields) &&
+      fields.get("max_cycles") is Some(value) {
       small_integer(value)
     } else {
       10000

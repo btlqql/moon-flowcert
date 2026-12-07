@@ -13,7 +13,7 @@ fn feasible_residual(problem : Problem) -> (Array[ResidualArc], Cut?) {
       add_arc(arcs, node, sink, -demand, 0L)
     }
   }
-  let adjacency : Array[Array[Int]] = Array::makei(n + 2, fn(_) { [] })
+  let adjacency : Array[Array[Int32]] = Array::makei(n + 2, fn(_) { [] })
   for index, arc in arcs {
     adjacency[arc.from].push(index)
   }
@@ -36,7 +36,7 @@ fn feasible_residual(problem : Problem) -> (Array[ResidualArc], Cut?) {
       }
     }
     if !reached[sink] {
-      let nodes : Array[Int] = []
+      let nodes : Array[Int32] = []
       let mut required = 0L
       let mut maximum = 0L
       for node in 0..<n {
@@ -53,7 +53,7 @@ fn feasible_residual(problem : Problem) -> (Array[ResidualArc], Cut?) {
           maximum -= arc.lower
         }
       }
-      return (arcs, Some({ nodes, required, maximum }))
+      return (arcs, Some({ nodes, required, maximum, }))
     }
     let mut amount = outstanding
     let mut node = sink
