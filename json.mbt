@@ -111,18 +111,74 @@ pub fn outcome_from_json(value : Json) -> Outcome raise FlowError {
 }
 
 ///|
+fn optional_flow(value : Json) -> Array[Int64]? raise FlowError {
+  match value {
+    Null => None
+    _ => Some(integer_array(value))
+  }
+}
+
+///|
+pub fn price_range_from_json(value : Json) -> PriceRange raise FlowError {
+  {
+    arc_index: small_integer(field(value, "arc_index")),
+    minimum: integer(field(value, "minimum")),
+    maximum: integer(field(value, "maximum")),
+    minimum_potentials: integer_array(field(value, "minimum_potentials")),
+    maximum_potentials: integer_array(field(value, "maximum_potentials")),
+    below_flow: optional_flow(field(value, "below_flow")),
+    above_flow: optional_flow(field(value, "above_flow")),
+  }
+}
+
+///|
+pub fn price_range_to_json(range : PriceRange) -> Json {
+  fn optional(values : Array[Int64]?) -> Json {
+    match values {
+      Some(flow) => integers_json(flow)
+      None => Json::null()
+    }
+  }
+  Json::object({
+    "arc_index": Json(range.arc_index),
+    "minimum": Json::string(range.minimum.to_string()),
+    "maximum": Json::string(range.maximum.to_string()),
+    "minimum_potentials": integers_json(range.minimum_potentials),
+    "maximum_potentials": integers_json(range.maximum_potentials),
+    "below_flow": optional(range.below_flow),
+    "above_flow": optional(range.above_flow),
+  })
+}
+
+///|
 pub fn execute(request : Json) -> Json raise FlowError {
+  guard request is Object(fields) else { raise InvalidModel("expected object") }
   let input = field(request, "problem")
   let problem = match input {
     String(source) => parse_dimacs(source)
     _ => problem_from_json(input)
   }
-  let outcome = if request is Object(fields) &&
-    fields.get("certificate") is Some(value) {
+  let quote = match fields.get("price_arc") {
+    None => None
+    Some(value) => {
+      let index = small_integer(value)
+      if index < 0 || index >= problem.arcs.length() {
+        raise InvalidModel("price arc index outside input arcs")
+      }
+      Some(index)
+    }
+  }
+  let submitted = fields.get("price_range")
+  if submitted is Some(_) &&
+    (quote is None || fields.get("certificate") is None) {
+    raise InvalidModel(
+      "a detached price_range requires price_arc and certificate",
+    )
+  }
+  let outcome = if fields.get("certificate") is Some(value) {
     outcome_from_json(value)
   } else {
-    let max_cycles = if request is Object(fields) &&
-      fields.get("max_cycles") is Some(value) {
+    let max_cycles = if fields.get("max_cycles") is Some(value) {
       small_integer(value)
     } else {
       10000
@@ -133,8 +189,21 @@ pub fn execute(request : Json) -> Json raise FlowError {
     Optimal(solution) => verify_optimal(problem, solution)
     Infeasible(cut) => verify_infeasible(problem, cut)
   }
+  if quote is Some(index) && outcome is Optimal(solution) && verified {
+    let range = match submitted {
+      Some(value) => price_range_from_json(value)
+      None => price_range(problem, solution, index)
+    }
+    let valid = range.arc_index == index &&
+      verify_price_range(problem, solution, range)
+    return Json::object({
+      "certificate": outcome_to_json(outcome),
+      "price_range": price_range_to_json(range),
+      "verified": Json(valid),
+    })
+  }
   Json::object({
     "certificate": outcome_to_json(outcome),
-    "verified": Json(verified),
+    "verified": Json(verified && submitted is None),
   })
 }

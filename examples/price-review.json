@@ -1,0 +1,12 @@
+{
+  "problem": {
+    "supply": [5, 0, -5],
+    "arcs": [
+      { "from": 0, "to": 2, "lower": 1, "upper": 4, "cost": 5 },
+      { "from": 0, "to": 1, "lower": 0, "upper": 3, "cost": 1 },
+      { "from": 1, "to": 2, "lower": 0, "upper": 3, "cost": 2 },
+      { "from": 0, "to": 2, "lower": 0, "upper": 5, "cost": 8 }
+    ]
+  },
+  "price_arc": 0
+}

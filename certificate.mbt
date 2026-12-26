@@ -1,12 +1,36 @@
 ///|
+/// Preconditions: problem dimensions and arc bounds were validated.
+fn feasible_cost(problem : Problem, flows : Array[Int64]) -> Int64? {
+  if flows.length() != problem.arcs.length() {
+    return None
+  }
+  let balance = Array::make(problem.supply.length(), 0L)
+  let mut cost = 0L
+  for index, arc in problem.arcs {
+    let flow = flows[index]
+    if flow < arc.lower || flow > arc.upper {
+      return None
+    }
+    balance[arc.from] += flow
+    balance[arc.to] -= flow
+    cost += flow * arc.cost
+  }
+  if balance == problem.supply {
+    Some(cost)
+  } else {
+    None
+  }
+}
+
+///|
 /// Validate a primal/dual witness directly, without running the optimizer.
 pub fn verify_optimal(
   problem : Problem,
   solution : Solution,
 ) -> Bool raise FlowError {
   problem.validate()
-  if solution.flow.length() != problem.arcs.length() ||
-    solution.potentials.length() != problem.supply.length() {
+  if solution.potentials.length() != problem.supply.length() ||
+    feasible_cost(problem, solution.flow) != Some(solution.cost) {
     return false
   }
   for potential in solution.potentials {
@@ -14,16 +38,8 @@ pub fn verify_optimal(
       return false
     }
   }
-  let balance = Array::make(problem.supply.length(), 0L)
-  let mut cost = 0L
   for index, arc in problem.arcs {
     let flow = solution.flow[index]
-    if flow < arc.lower || flow > arc.upper {
-      return false
-    }
-    balance[arc.from] += flow
-    balance[arc.to] -= flow
-    cost += flow * arc.cost
     let reduced = arc.cost +
       solution.potentials[arc.from] -
       solution.potentials[arc.to]
@@ -31,7 +47,7 @@ pub fn verify_optimal(
       return false
     }
   }
-  cost == solution.cost && balance == problem.supply
+  true
 }
 
 ///|
@@ -57,4 +73,57 @@ pub fn verify_infeasible(problem : Problem, cut : Cut) -> Bool raise FlowError {
     }
   }
   required == cut.required && maximum == cut.maximum && required > maximum
+}
+
+///|
+/// A fixed feasible plan's cost is affine in one unit price. Optimality at
+/// both endpoints proves optimality throughout the interval. Strictly cheaper
+/// neighbors exclude any extension. This checker performs no graph search.
+pub fn verify_price_range(
+  problem : Problem,
+  solution : Solution,
+  range : PriceRange,
+) -> Bool raise FlowError {
+  let index = range.arc_index
+  if !verify_optimal(problem, solution) ||
+    index < 0 ||
+    index >= problem.arcs.length() {
+    return false
+  }
+  let arc = problem.arcs[index]
+  if range.minimum < -PRICE_LIMIT ||
+    range.maximum > PRICE_LIMIT ||
+    range.minimum > arc.cost ||
+    range.maximum < arc.cost {
+    return false
+  }
+  let arcs = problem.arcs.copy()
+  let priced = Problem::{ supply: problem.supply, arcs, }
+  fn original_cost(price : Int64) -> Int64 {
+    solution.cost + (price - arc.cost) * solution.flow[index]
+  }
+  fn valid_endpoint(
+    price : Int64,
+    potentials : Array[Int64],
+  ) -> Bool raise FlowError {
+    arcs[index] = { ..arc, cost: price, }
+    verify_optimal(priced, {
+      ..solution,
+      cost: original_cost(price),
+      potentials,
+    })
+  }
+  fn check_outside(price : Int64, alternative : Array[Int64]?) -> Bool {
+    if price < -PRICE_LIMIT || price > PRICE_LIMIT {
+      return alternative is None
+    }
+    guard alternative is Some(flow) else { return false }
+    arcs[index] = { ..arc, cost: price, }
+    guard feasible_cost(priced, flow) is Some(cost) else { return false }
+    cost < original_cost(price)
+  }
+  valid_endpoint(range.minimum, range.minimum_potentials) &&
+  valid_endpoint(range.maximum, range.maximum_potentials) &&
+  check_outside(range.minimum - 1L, range.below_flow) &&
+  check_outside(range.maximum + 1L, range.above_flow)
 }
