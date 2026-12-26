@@ -45,8 +45,7 @@ def reference(problem):
         return None
 
 
-def enumerate_flows(problem):
-    optimum = None
+def feasible_flows(problem):
     for flow in product(*(range(arc["lower"], arc["upper"] + 1) for arc in problem["arcs"])):
         balance = [0] * len(problem["supply"])
         for amount, arc in zip(flow, problem["arcs"], strict=True):
@@ -54,8 +53,62 @@ def enumerate_flows(problem):
             balance[arc["to"]] -= amount
         if balance == problem["supply"]:
             cost = sum(amount * arc["cost"] for amount, arc in zip(flow, problem["arcs"], strict=True))
-            optimum = cost if optimum is None else min(optimum, cost)
-    return optimum
+            yield flow, cost
+
+
+def enumerate_price_range(problem, flow, original_cost, index):
+    """Intersect the affine cost inequalities against every feasible plan."""
+    minimum, maximum = -1_000_000, 1_000_000
+    price = problem["arcs"][index]["cost"]
+    for competitor, cost in feasible_flows(problem):
+        delta = competitor[index] - flow[index]
+        slack = cost - original_cost
+        assert slack >= 0
+        if delta > 0:
+            minimum = max(minimum, price - slack // delta)
+        elif delta < 0:
+            maximum = min(maximum, price + slack // -delta)
+    return minimum, maximum
+
+
+def check_price_range(problem, report, index, exhaustive):
+    certificate = report["certificate"]
+    quote = report["price_range"]
+    assert quote["arc_index"] == index
+    low, high = int(quote["minimum"]), int(quote["maximum"])
+    flow = list(map(int, certificate["flow"]))
+    original_cost = int(certificate["cost"])
+    original_price = problem["arcs"][index]["cost"]
+    assert -1_000_000 <= low <= original_price <= high <= 1_000_000
+    if exhaustive:
+        assert enumerate_price_range(problem, flow, original_cost, index) == (low, high)
+    boundary_checks = 0
+    for price, dual, reroute, step in (
+        (low, "minimum_potentials", "below_flow", -1),
+        (high, "maximum_potentials", "above_flow", 1),
+    ):
+        arcs = [dict(arc) for arc in problem["arcs"]]
+        priced = {"arcs": arcs, "supply": problem["supply"]}
+        arcs[index]["cost"] = price
+        endpoint_cost = original_cost + (price - original_price) * flow[index]
+        endpoint = dict(certificate, cost=str(endpoint_cost), potentials=quote[dual])
+        assert check_certificate(priced, endpoint) == reference(priced)
+        if abs(price + step) > 1_000_000:
+            assert quote[reroute] is None
+            continue
+        arcs[index]["cost"] += step
+        alternate = list(map(int, quote[reroute]))
+        balance = [0] * len(problem["supply"])
+        alternate_cost = 0
+        for amount, arc in zip(alternate, arcs, strict=True):
+            assert arc["lower"] <= amount <= arc["upper"]
+            balance[arc["from"]] += amount
+            balance[arc["to"]] -= amount
+            alternate_cost += amount * arc["cost"]
+        assert balance == problem["supply"]
+        assert reference(priced) <= alternate_cost < endpoint_cost + step * flow[index]
+        boundary_checks += 1
+    return boundary_checks
 
 
 def check_certificate(problem, certificate):
@@ -116,6 +169,7 @@ def main():
     )
     generator = random.Random(20261207)
     optimal = infeasible = 0
+    quotes = enumerated_quotes = checked_reroutes = 0
     examples = {}
     with TemporaryDirectory(dir=BUILD) as temporary:
         folder = Path(temporary)
@@ -123,11 +177,23 @@ def main():
             model = random_model(generator, tiny=index < 80)
             expected = reference(model)
             if index < 80:
-                assert expected == enumerate_flows(model)
-            status, report = invoke(folder, model)
+                assert expected == min((cost for _, cost in feasible_flows(model)), default=None)
+            quote = {"price_arc": index % len(model["arcs"])} if model["arcs"] else {}
+            status, report = invoke(folder, model, **quote)
             assert status == 0 and report["verified"], (model, report)
             assert check_certificate(model, report["certificate"]) == expected, (model, report, expected)
-            status, detached = invoke(folder, model, certificate=report["certificate"])
+            proof = {"certificate": report["certificate"], **quote}
+            if expected is not None and quote:
+                checked_reroutes += check_price_range(model, report, quote["price_arc"], index < 80)
+                quotes += 1
+                enumerated_quotes += int(index < 80)
+                proof["price_range"] = report["price_range"]
+                forged = dict(report["price_range"], minimum_potentials=[])
+                status, rejected = invoke(folder, model, **dict(proof, price_range=forged))
+                assert status == 1 and not rejected["verified"]
+            else:
+                assert "price_range" not in report
+            status, detached = invoke(folder, model, **proof)
             assert status == 0 and detached["verified"]
             if expected is None:
                 infeasible += 1
@@ -137,12 +203,21 @@ def main():
                 status, rejected = invoke(folder, model, certificate=forged)
                 assert status == 1 and not rejected["verified"]
         for path in sorted((ROOT / "examples").glob("*.json")):
-            model = json.loads(path.read_text(encoding="utf-8"))["problem"]
-            status, report = invoke(folder, model)
+            request = json.loads(path.read_text(encoding="utf-8"))
+            model = request.pop("problem")
+            status, report = invoke(folder, model, **request)
             assert status == 0 and report["verified"]
             value = check_certificate(model, report["certificate"])
             assert value == reference(model)
             examples[path.stem] = {"cost": value, "certificate": report["certificate"]}
+            if "price_arc" in request:
+                assert check_price_range(model, report, request["price_arc"], True) == 2
+                examples[path.stem]["price_range"] = report["price_range"]
+                proof = {"certificate": report["certificate"], "price_range": report["price_range"]}
+                status, rejected = invoke(folder, model, price_arc=1, **proof)
+                assert status == 1 and not rejected["verified"]
+                status, rejected = invoke(folder, model, **proof)
+                assert status == 2 and rejected["error"] == "invalid_model"
         assert examples["transport-google"]["cost"] == 150
         status, report = invoke(folder, json.loads((ROOT / "examples/negative-cycle.json").read_text())["problem"], max_cycles=0)
         assert status == 2 and report["error"] == "resource_limit"
@@ -166,6 +241,11 @@ def main():
         "status": "passed", "oracle": f"NetworkX {nx.__version__} network_simplex",
         "seed": 20261207, "models": 180, "exhaustively_enumerated": 80,
         "optimal": optimal, "infeasible": infeasible, "examples": examples,
+        "price_sensitivity": {
+            "random_models": quotes, "exhaustive_intervals": enumerated_quotes,
+            "network_simplex_endpoints": 2 * quotes, "strictly_cheaper_neighbors": checked_reroutes,
+            "forged_price_proofs_rejected": quotes,
+        },
         "detached_certificate_and_forgery_checks": True,
         "missing_directory_and_invalid_utf8_are_structured_errors": True,
     }
