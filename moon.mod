@@ -1,10 +1,10 @@
 name = "btlqql/moon_flowcert"
 
-version = "0.1.1"
+version = "0.2.0"
 
 license = "MIT"
 
-description = "Exact bounded integer minimum-cost circulation with independently checkable certificates."
+description = "Exact integer minimum-cost circulation with verifiable optimality, infeasibility and price sensitivity certificates."
 
 repository = "https://github.com/btlqql/moon-flowcert"
 

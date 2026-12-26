@@ -3,7 +3,9 @@
 An exact integer minimum-cost circulation library for quota allocation,
 transportation and capacity planning. Each arc has a lower bound, an upper
 bound and a signed unit cost. The result includes either an optimal
-flow/potential certificate or a cut explaining infeasibility.
+flow/potential certificate or a cut explaining infeasibility. Version
+0.2.0 also certifies how far a carrier can change one quoted unit price
+while the current allocation remains optimal.
 
 ## Run the transportation example
 
@@ -21,7 +23,7 @@ capacity 2. Run the corresponding JSON files in examples/.
 ## Use the library
 
 ```sh
-moon add btlqql/moon_flowcert@0.1.1
+moon add btlqql/moon_flowcert@0.2.0
 ```
 
 Import `btlqql/moon_flowcert` as `@flow`.
@@ -40,6 +42,29 @@ and every residual reduced cost without invoking the solver.
 the original input. Certificates are ordinary data and can be saved,
 transferred and verified in a separate process.
 
+## Review a carrier's price change
+
+The [price review](examples/price-review.json) ships five units. The direct
+carrier has a minimum quota of one, a capacity of four and an initial rate
+of five. A connecting route costs three per unit and can carry three.
+A backup carrier charges eight.
+
+```sh
+moon run cmd/main --target js -- examples/price-review.json
+```
+
+The current plan `[2, 3, 3, 0]` costs 19. Its exact inclusive price interval
+for arc 0 is **[3, 8]**. Ties at the endpoints are allowed. At price 2 the
+returned `below_flow` costs 12 against 13 for the current plan. At price 9
+the `above_flow` costs 26 against 27. Both reroutes preserve every quota.
+The quote applies to this plan with one rate varied and other inputs fixed.
+
+Use `price_range(problem, solution, 0)` with an optimal certificate and
+`verify_price_range(problem, solution, range)` to audit the proof. The range
+contains endpoint potentials and adjacent cheaper plans. Its checker makes
+linear passes over nodes and arcs without optimization or shortest paths.
+See the [derivation and witness contract](SPEC.md#single-arc-price-certificate).
+
 ## JSON and DIMACS
 
 A request contains `problem` with `supply` and ordered `arcs`. An arc has
@@ -54,6 +79,13 @@ the request to check it independently. The CLI exits 0 for a valid
 optimal or infeasible certificate, 1 for a rejected certificate, and
 2 for invalid input or an exhausted resource budget.
 
+An optional zero-based `price_arc` requests a quote for the corresponding
+input arc, including for DIMACS requests. If the model is infeasible the
+response contains the cut only. To audit a quote, submit `problem`,
+`price_arc`, and the saved `certificate` and `price_range` objects together.
+The CLI checks that the quoted arc is the requested one. A detached
+`price_range` without both the arc and the solution is an input error.
+
 ## Validation
 
 ```sh
@@ -66,7 +98,11 @@ The external network-simplex reference and independent witness checker
 agree on 180 seeded models, including 126 feasible and 54 infeasible
 models. Exhaustive enumeration also checks 80 models. Detached certificate
 and deliberately forged cost checks exercise the CLI's ordinary entry.
-The reproducible report is `_build/verification.json`.
+The same run checks quoted plans at each endpoint with network simplex,
+independently intersects all feasible plans' cost inequalities on tiny
+inputs, and rejects altered endpoint witnesses. The reproducible report is
+`_build/verification.json`. CI pins MoonBit compiler and core to
+`1.0.0-rc1+3c0520448` and tests JS, Wasm, Wasm GC and Native.
 
 ## Arithmetic, limits and ecosystem
 
