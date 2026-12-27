@@ -1,0 +1,20 @@
+{
+  "problem": "p min 3 4\nn 1 5\nn 3 -5\na 1 3 1 4 5\na 1 2 0 3 1\na 2 3 0 3 2\na 1 3 0 5 8\n",
+  "price_arc": 0,
+  "max_cycles": 0,
+  "certificate": {
+    "status": "optimal",
+    "flow": ["2", "3", "3", "0"],
+    "potentials": ["-5", "-2", "0"],
+    "cost": "19"
+  },
+  "price_range": {
+    "arc_index": 0,
+    "minimum": "3",
+    "maximum": "8",
+    "minimum_potentials": ["-3", "-2", "0"],
+    "maximum_potentials": ["-8", "-2", "0"],
+    "below_flow": ["3", "2", "2", "0"],
+    "above_flow": ["1", "3", "3", "1"]
+  }
+}

@@ -25,13 +25,29 @@ jobs:
           python-version: '3.12'
       - uses: hustcer/setup-moonbit@87e2bdf5cf20d3b6f5c5f266a8a513f503bb5b76
         with:
-          version: '1.0.0-rc1+3c0520448'
-          core-version: '1.0.0-rc1+3c0520448'
-      - run: moon version --all
+          version: '1.0.0-rc3+59b6157b9'
+          core-version: '1.0.0-rc3+59b6157b9'
+      - name: Check compiler identity
+        run: |
+          moon version --all
+          moonc -v 2>&1 | grep -F 'v1.0.0-rc3+59b6157b9 '
       - run: moon update
+      - name: Check formatting and public API
+        if: matrix.target == 'js'
+        run: |
+          moon fmt --check
+          moon info
+          git diff --exit-code -- pkg.generated.mbti
       - run: moon check --target ${{ matrix.target }} --deny-warn
       - run: moon build --target ${{ matrix.target }} --deny-warn
       - run: moon test --target ${{ matrix.target }} --deny-warn
+      - run: moon test --target ${{ matrix.target }} --release --deny-warn
+      - name: Exercise README commands
+        if: matrix.target == 'js'
+        run: |
+          moon run cmd/main --target js -- examples/transport-google.json
+          moon run cmd/main --target js -- examples/price-review.json
+          moon run cmd/main --target js -- examples/audit/dimacs-quote.json
       - name: Independent oracle and CLI checks
         if: matrix.target == 'js'
         run: |
