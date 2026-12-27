@@ -1,8 +1,8 @@
 # MoonFlowCert 完整项目申报书
 
-项目版本为 0.2.0，参赛账号 btlqql，主要实现语言 MoonBit，
+项目版本为 0.2.1，参赛账号 btlqql，主要实现语言 MoonBit，
 源码采用 MIT 许可证。
-[GitHub 仓库](https://github.com/btlqql/moon-flowcert) · [MoonCakes 包](https://mooncakes.io/docs/btlqql/moon_flowcert@0.2.0)
+[GitHub 仓库](https://github.com/btlqql/moon-flowcert) · [MoonCakes 包](https://mooncakes.io/docs/btlqql/moon_flowcert@0.2.1)
 
 ## 使用对象与需求
 
@@ -31,8 +31,21 @@ MoonFlowCert 将这些任务统一为有下界的整数最小费用循环。
 DIMACS p min 文本的字符串。响应给出 certificate 和 verified。
 将原响应的 certificate 填入新请求后，可通过同一工具独立复核。
 大整数以十进制字符串输出。正常完成但模型不可行时返回经过验证的割证书。
-无效输入、运行预算耗尽和证书不成立有各自的响应和退出状态。
-[普通使用入口](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/README.md)
+无效输入和运行预算耗尽分别返回相应错误并以状态 2 退出，证书验证失败返回状态 1。
+[普通使用入口](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/README.md)
+
+## 原始请求校验与独立复核
+
+0.2.1 的库入口 `execute_text` 与文件工具共用同一解析流程。解析时保留数字原文，
+并在对象字段被覆盖前拒绝重名键。例如，供给量 `1.0000000000000000001` 经浮点
+舍入会变成 1。本版核对整数词法，拒绝这类请求。十六进制前缀、数字分隔符、
+重复字段等异常请求也加入实际文件测试。对已解析的 `Json` 数据，调用方
+可用 `execute` 复核模型和证书，但无法从中恢复已经丢失的数字原文或重复字段。
+
+独立复核示例以 DIMACS 文本重述直达承运商的运输需求，另附固定方案与报价证明。
+将负环消除预算设为 0 后，仍可核对总成本 19 与报价区间 [3, 8]。将上限改为 7，
+验证失败。去除两份证明并保持相同预算，求解器返回资源不足。
+[复核请求](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/examples/audit/dimacs-quote.json) · [输入回归测试](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/request_wbtest.mbt)
 
 ## 本期新增的单边运价审查
 
@@ -43,7 +56,7 @@ JSON 和 DIMACS 请求均按输入顺序指定从零开始的 `price_arc`，平�
 可各自询价。将原模型、该边的序号和返回的 `certificate`、`price_range`
 一并提交，即可在另一进程验证报价。所选方案与其他成本、约束固定，
 允许区间端点出现同价方案。多个承运商同时改价需要按新模型重新计算。
-[MoonBit 实现](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/price_range.mbt) · [审查样例](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/examples/price-review.json)
+[MoonBit 实现](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/price_range.mbt) · [审查样例](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/examples/price-review.json)
 
 **计算区间。** 设原始边从 u 指向 v，询价为 p。在残量图中同时去掉
 该边的两个方向，避免把同一条边的反向抵销误当成备选路线。若原流可增加，
@@ -58,7 +71,7 @@ JSON 和 DIMACS 请求均按输入顺序指定从零开始的 `price_arc`，平�
 若端点已到达模型价格边界，该侧证明字段必须为空。整个检查过程按节点和
 边线性扫描，无需求解或搜索最短路。备选流用于展示降本空间，更远价格
 下的全局最优方案应以相应新模型的求解结果为准。
-[独立检查器](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/certificate.mbt) · [区间契约](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/SPEC.md#single-arc-price-certificate)
+[独立检查器](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/certificate.mbt) · [区间契约](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/SPEC.md#single-arc-price-certificate)
 
 ## 求解方法与完整性
 
@@ -76,7 +89,7 @@ JSON 和 DIMACS 请求均按输入顺序指定从零开始的 `price_arc`，平�
 1,000,000、费用绝对值至多 1,000,000、节点供给绝对值至多
 1,000,000,000。这些限制使聚合成本与平衡计算保持在 Int64 可表示范围内。
 默认允许 10,000 次负环消除。预算不足时返回 ResourceLimit。
-[模型契约](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/SPEC.md)
+[模型契约](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/SPEC.md)
 
 ## 两类独立证书
 
@@ -107,17 +120,26 @@ c+p[from]−p[to]≥0，在反向残量边上验证对应负费用条件。
 
 公开运输实例的数值来自 Google Developers，作者场景包含最低配额、
 有限容量的负费用循环和容量短缺。
-[Google 算例](https://developers.google.com/optimization/flow/mincostflow) · [项目样例](https://github.com/btlqql/moon-flowcert/tree/v0.2.0/examples)
+[Google 算例](https://developers.google.com/optimization/flow/mincostflow) · [项目样例](https://github.com/btlqql/moon-flowcert/tree/v0.2.1/examples)
 
 ## 复现与验证
+
+使用 MoonBit 1.0.0-rc3 及匹配的 Core、Node.js 22.3 或更高版本。
+外部对照另用 Python 3.11 或更高版本和 NetworkX 3.5。
 
 ```sh
 git clone https://github.com/btlqql/moon-flowcert.git
 cd moon-flowcert
-git checkout v0.2.0
+git checkout v0.2.1
+moon update
+moon fmt --check
+moon check --target all --deny-warn
+moon build --target js --deny-warn
 moon test --target js --deny-warn
+moon test --target js --release --deny-warn
 moon run cmd/main --target js -- examples/transport-google.json
 moon run cmd/main --target js -- examples/price-review.json
+moon run cmd/main --target js -- examples/audit/dimacs-quote.json
 python -m pip install networkx==3.5
 python scripts/verify.py
 ```
@@ -136,10 +158,11 @@ Python 检查器还逐项验证流量、约化费用和割不等式。
 118 份篡改端点势的报价证书均被拒绝。以上统计单列固定种子的随机输入，
 承运商案例另经枚举核对。
 
-CI 固定 MoonBit 编译器及 core 为 `1.0.0-rc1+3c0520448`。
-11 项 MoonBit 回归测试覆盖边界、自环、证书伪造、预算耗尽、无替代线路、
-单点报价区间、被修改的越界流量和大额运价等情况。
-[验证脚本](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/scripts/verify.py) · [结果附件](https://github.com/btlqql/moon-flowcert/releases/download/v0.2.0/verification.json)
+CI 固定 MoonBit 编译器及 Core 为 `1.0.0-rc3+59b6157b9`，核对编译器标识、
+源码格式和导出接口。JS、Wasm、Wasm GC 和 Native 分别执行检查、构建与
+调试和发布模式测试。15 项 MoonBit 回归测试覆盖边界、自环、证书伪造、
+预算耗尽、无替代线路、单点报价区间、越界流量、整数原文和独立复核等情况。
+[验证脚本](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/scripts/verify.py) · [结果附件](https://github.com/btlqql/moon-flowcert/releases/download/v0.2.1/verification.json)
 
 ## 生态定位、来源与交付
 
@@ -150,8 +173,8 @@ moongraph 提供通用图算法和网络流，ACL 移植包公开非负原始费
 本次生态检索用于识别相邻职责，最终项目评审由组委会进行。
 [moongraph](https://mooncakes.io/docs/moonbitstack/moongraph@0.3.0) · [ACL](https://mooncakes.io/docs/manabeai/ac-library-mbt@0.1.1)
 
-交付包含公共库、JSON 文件工具、DIMACS 输入、五份案例、
+交付包含公共库、JSON 文件工具、DIMACS 输入、五份求解案例和一份独立复核案例、
 独立参考验证、四后端 CI 配置、简版和完整 Markdown 材料。
 代码、外部算法和测试来源在 THIRD_PARTY.md 中说明，开发使用 AI 辅助。
 业务成本、供需与上下界由使用者提供，求解结论针对所输入的确定性模型。
-[来源说明](https://github.com/btlqql/moon-flowcert/blob/v0.2.0/THIRD_PARTY.md)
+[来源说明](https://github.com/btlqql/moon-flowcert/blob/v0.2.1/THIRD_PARTY.md)

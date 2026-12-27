@@ -3,15 +3,20 @@
 An exact integer minimum-cost circulation library for quota allocation,
 transportation and capacity planning. Each arc has a lower bound, an upper
 bound and a signed unit cost. The result includes either an optimal
-flow/potential certificate or a cut explaining infeasibility. Version
-0.2.0 also certifies how far a carrier can change one quoted unit price
+flow/potential certificate or a cut explaining infeasibility. The library
+also certifies how far a carrier can change one quoted unit price
 while the current allocation remains optimal.
 
 ## Run the transportation example
 
-Install MoonBit and Node.js 22.3 or newer. From this repository run
+Install [MoonBit](https://www.moonbitlang.com/download/) 1.0.0-rc3 or
+newer and Node.js 22.3 or newer. From a fresh checkout, run
 
 ```sh
+git clone --branch v0.2.1 https://github.com/btlqql/moon-flowcert.git
+cd moon-flowcert
+moon version --all
+moon update
 moon run cmd/main --target js -- examples/transport-google.json
 ```
 
@@ -22,18 +27,38 @@ capacity 2. Run the corresponding JSON files in examples/.
 
 ## Use the library
 
-```sh
-moon add btlqql/moon_flowcert@0.2.0
+To try the [published library](https://mooncakes.io/docs/btlqql/moon_flowcert@0.2.1)
+in an empty directory, create these three files and run `moon update`
+followed by `moon test --target js --deny-warn`.
+
+`moon.mod`
+
+```text
+name = "example/flow_consumer"
+version = "0.1.0"
+import { "btlqql/moon_flowcert@0.2.1" }
 ```
 
-Import `btlqql/moon_flowcert` as `@flow`.
+`moon.pkg`
+
+```text
+import { "btlqql/moon_flowcert" @flow } for "wbtest"
+```
+
+`consumer_wbtest.mbt`
 
 ```moonbit
-let problem : @flow.Problem = {
-  supply: [2L, -2L],
-  arcs: [{ from: 0, to: 1, lower: 1L, upper: 3L, cost: 7L }],
+test "ship two units and verify the invoice" {
+  let problem : @flow.Problem = {
+    supply: [2L, -2L],
+    arcs: [{ from: 0, to: 1, lower: 1L, upper: 3L, cost: 7L }],
+  }
+  guard @flow.solve(problem) is @flow.Optimal(solution) else {
+    fail("expected a feasible shipment")
+  }
+  assert_eq(solution.cost, 14L)
+  assert_true(@flow.verify_optimal(problem, solution))
 }
-let result = @flow.solve(problem)
 ```
 
 `verify_optimal(problem, solution)` checks conservation, bounds, total cost,
@@ -65,6 +90,21 @@ contains endpoint potentials and adjacent cheaper plans. Its checker makes
 linear passes over nodes and arcs without optimization or shortest paths.
 See the [derivation and witness contract](SPEC.md#single-arc-price-certificate).
 
+## Audit the same quote without solving again
+
+The [standalone audit request](examples/audit/dimacs-quote.json) encodes
+the same shipment as DIMACS text and includes both proofs. Run it from the
+repository root.
+
+```sh
+moon run cmd/main --target js -- examples/audit/dimacs-quote.json
+```
+
+The audit returns `verified: true` with a cycle budget of zero. Changing
+the submitted maximum from `"8"` to `"7"` makes the checker reject the
+proof. Removing both proofs from the original request triggers
+`resource_limit` because solving this instance needs cycle cancellation.
+
 ## JSON and DIMACS
 
 A request contains `problem` with `supply` and ordered `arcs`. An arc has
@@ -73,7 +113,12 @@ supply is required net outflow. Supply totals must equal zero.
 `problem` can also hold a DIMACS `p min` text string, whose endpoints
 are one-based. The public `parse_dimacs` API accepts the same text.
 
-Input integers can be decimal strings or exact JSON integers. Int64
+Use signed decimal strings or plain JSON integer tokens within
+±9,007,199,254,740,991. Hex prefixes, digit separators, decimal points,
+exponents and duplicate object keys are rejected. The CLI accepts regular
+UTF-8 files of at most 4,000,000 bytes. Use `execute_text(source)` to
+apply the same JSON checks in MoonBit. `execute(request)` accepts a Json
+tree that may already have discarded tokens or duplicate fields. Int64
 certificate values are decimal strings. Add a saved `certificate` to
 the request to check it independently. The CLI exits 0 for a valid
 optimal or infeasible certificate, 1 for a rejected certificate, and
@@ -88,8 +133,14 @@ The CLI checks that the quoted arc is the requested one. A detached
 
 ## Validation
 
+The optional independent checks use Python 3.11 or newer and NetworkX.
+
 ```sh
+moon fmt --check
+moon check --target all --deny-warn
+moon build --target js --deny-warn
 moon test --target js --deny-warn
+moon test --target js --release --deny-warn
 python -m pip install networkx==3.5
 python scripts/verify.py
 ```
@@ -102,7 +153,8 @@ The same run checks quoted plans at each endpoint with network simplex,
 independently intersects all feasible plans' cost inequalities on tiny
 inputs, and rejects altered endpoint witnesses. The reproducible report is
 `_build/verification.json`. CI pins MoonBit compiler and core to
-`1.0.0-rc1+3c0520448` and tests JS, Wasm, Wasm GC and Native.
+`1.0.0-rc3+59b6157b9` and runs the 15 library tests in debug and release
+mode on JS, Wasm, Wasm GC and Native. The file CLI targets JS.
 
 ## Arithmetic, limits and ecosystem
 
@@ -120,5 +172,5 @@ an exact integer model and separately callable proof checkers for both
 outcomes. [moongraph](https://mooncakes.io/docs/moonbitstack/moongraph@0.3.0) ·
 [ACL port](https://mooncakes.io/docs/manabeai/ac-library-mbt@0.1.1)
 
-[Specification](SPEC.md) · [Sources](THIRD_PARTY.md) ·
+[MIT license](LICENSE) · [Specification](SPEC.md) · [Sources](THIRD_PARTY.md) ·
 [Submission summary](docs/proposal.md) · [Full proposal](docs/proposal-full.md)
