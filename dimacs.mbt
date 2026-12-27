@@ -1,11 +1,4 @@
 ///|
-fn decimal(text : String) -> Int64 raise FlowError {
-  @string.parse_int64(text) catch {
-    _ => raise InvalidModel("invalid DIMACS integer")
-  }
-}
-
-///|
 pub fn parse_dimacs(source : String) -> Problem raise FlowError {
   if source.length() > 4000000 {
     raise ResourceLimit("DIMACS input exceeds four million code units")

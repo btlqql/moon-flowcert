@@ -39,7 +39,7 @@ fn main {
     if input[1] != "" {
       raise @flow.InvalidModel("cannot read input: " + input[1])
     }
-    let report = @flow.execute(@json.parse(input[0]))
+    let report = @flow.execute_text(input[0])
     println(report.stringify())
     if report is Object(fields) && fields.get("verified") == Some(Json(false)) {
       exit_code(1)

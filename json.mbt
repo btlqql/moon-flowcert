@@ -16,16 +16,18 @@ fn array(value : Json) -> Array[Json] raise FlowError {
 ///|
 fn integer(value : Json) -> Int64 raise FlowError {
   match value {
-    String(text) =>
-      @string.parse_int64(text) catch {
-        _ => raise InvalidModel("invalid integer string")
-      }
-    Number(number, ..) => {
+    String(text) => decimal(text)
+    Number(number, repr~) => {
       if !(number >= -9007199254740991.0 && number <= 9007199254740991.0) ||
         number.to_int64().to_double() != number {
         raise InvalidModel("expected exact integer")
       }
-      number.to_int64()
+      let result = number.to_int64()
+      // A near-integer fraction can round to an integer in binary64.
+      if repr is Some(token) && decimal(token) != result {
+        raise InvalidModel("integer token and value disagree")
+      }
+      result
     }
     _ => raise InvalidModel("expected integer or decimal integer string")
   }
@@ -151,6 +153,20 @@ pub fn price_range_to_json(range : PriceRange) -> Json {
 }
 
 ///|
+/// Parse a complete wire request without losing duplicate fields or rounding
+/// the original number tokens before integer validation.
+pub fn execute_text(source : String) -> Json raise {
+  let request = @json.parse(
+    source,
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  )
+  execute(request)
+}
+
+///|
+/// Use `execute_text` for unparsed input. An already decoded Json value may
+/// have lost the original token or discarded duplicate keys.
 pub fn execute(request : Json) -> Json raise FlowError {
   guard request is Object(fields) else { raise InvalidModel("expected object") }
   let input = field(request, "problem")

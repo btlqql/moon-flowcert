@@ -5,6 +5,18 @@ pub(all) suberror FlowError {
 }
 
 ///|
+/// Both DIMACS tokens and JSON strings use decimal notation. The generic
+/// integer parser also accepts base prefixes and separators by default.
+fn decimal(text : String) -> Int64 raise FlowError {
+  if text.contains("_") {
+    raise InvalidModel("integer separators are not allowed")
+  }
+  @string.parse_int64(text, radix=10) catch {
+    _ => raise InvalidModel("expected a signed decimal Int64")
+  }
+}
+
+///|
 pub(all) struct Arc {
   from : Int32
   to : Int32
